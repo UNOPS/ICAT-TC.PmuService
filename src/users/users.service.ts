@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -436,19 +436,15 @@ export class UsersService extends TypeOrmCrudService<User> {
   }
 
   async update(id: number, user: User) {
-    try {
-      let us = await this.repo.findOne({ where: { id: id } });
-      let co = new Country();
-      co.id = user.country.id;
-      us.country = co;
-      us.firstName = user.firstName;
-      us.lastName = user.lastName;
-      us.mobile = user.mobile;
-      us.telephone = user.telephone;
-      return await this.repo.update({ id: id }, us);
-    } catch (err) {
-      throw new InternalServerErrorException(err);
-    }
+    let us = await this.repo.findOne({ where: { id: id } });
+    let co = new Country();
+    co.id = user.country.id;
+    us.country = co;
+    us.firstName = user.firstName;
+    us.lastName = user.lastName;
+    us.mobile = user.mobile;
+    us.telephone = user.telephone;
+    return await this.repo.update({ id: id }, us);
   }
 
   async saveOneUser(user: User) { }
