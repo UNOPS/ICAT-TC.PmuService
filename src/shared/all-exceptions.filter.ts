@@ -46,8 +46,7 @@ export class AllExceptionsFilter extends BaseExceptionFilter {
   }
 }
 
-// Nest 10 recognises multer errors by message text, and multer 2.5 reworded some
-// of them, so a bad upload would otherwise be reported as a 500.
+// Nest 10 matches multer errors by message text, which multer 2.5 changed.
 function fromMulterError(error: unknown): unknown {
   const { name, code, message } = (error ?? {}) as { name?: string; code?: string; message?: string };
   if (name !== 'MulterError') {

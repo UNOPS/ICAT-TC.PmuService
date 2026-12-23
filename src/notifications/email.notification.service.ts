@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
 
-// Shared by every instance of the service, so there is one connection pool.
 const transporter = createTransport(
   {
     host: process.env.EMAIL_HOST,
