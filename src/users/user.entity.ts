@@ -66,18 +66,19 @@ export class User extends BaseTrackingEntity {
   @JoinColumn({ name: 'countryId' })
   country?: Country;
 
-  @Exclude()
+  @Exclude({ toPlainOnly: true })
   @Column()
   salt: string;
 
-  @Exclude()
+  @Exclude({ toPlainOnly: true })
   @Column()
   password: string;
 
-  @Exclude()
+  @Exclude({ toPlainOnly: true })
   @Column({ nullable: true })
   resetToken: string;
 
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpiration: Date;
 

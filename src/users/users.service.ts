@@ -85,19 +85,15 @@ export class UsersService extends TypeOrmCrudService<User> {
     newUser.mrvInstitution = createUserDto.mrvInstitution;
     newUser.salt = await bcrypt.genSalt();
 
-    let newUUID = uuidv4();
-    let newPassword = ('' + newUUID).substr(0, 6);
-    createUserDto.password = newPassword;
-    newUser.password = await this.hashPassword(createUserDto.password, newUser.salt);
-    newUser.resetToken = '';
+    // Nobody knows this password: the user sets their own through the link below.
+    newUser.password = await this.hashPassword(uuidv4(), newUser.salt);
+    newUser.resetToken = uuidv4();
     newUser.resetTokenExpiration = new Date(Date.now() + 72 * 60 * 60 * 1000);
 
     var newUserDb = await this.usersRepository.save(newUser);
-    console.log(newUserDb);
     let systemLoginUrl = '';
     if (newUser.userType.id != 2) {
-      let url = process.env.ClientURl + 'reset-password';
-      systemLoginUrl = url;
+      systemLoginUrl = `${process.env.ClientURl}reset-password?token=${newUser.resetToken}`;
       var template =
         'Dear ' +
         newUserDb.firstName +
@@ -107,16 +103,13 @@ export class UsersService extends TypeOrmCrudService<User> {
         '<br/><br/>Welcome! Your account has been created.' +
         '<br/><br/>Your username is: ' +
         newUser.email +
-        '<br/>Your activation code is: <strong>' +
-        newPassword +
-        '</strong>' +
-        '<br/><br/><strong>Important:</strong> This activation code is valid for 72 hours. Please activate your account within this time.' +
         '<br/><br/>To set your password and activate your account, please visit the following URL:' +
         ' <a href="' +
         systemLoginUrl +
         '">' +
-        ' Reset password' +
+        'Set password' +
         '</a>.' +
+        '<br/><br/><strong>Important:</strong> This link is valid for 72 hours. If it has expired, use "Forgot password" on the login page to get a new one.' +
         '<br/>' +
         '<br/>Best regards,' +
         '<br/>Software support team';
@@ -279,7 +272,8 @@ export class UsersService extends TypeOrmCrudService<User> {
       return { valid: false, message: 'User not found' };
     }
 
-    if (user.resetToken !== token) {
+    // An empty token never matches: resetToken is empty unless a reset is pending.
+    if (!token || user.resetToken !== token) {
       return { valid: false, message: 'Invalid token' };
     }
 
@@ -291,20 +285,12 @@ export class UsersService extends TypeOrmCrudService<User> {
   }
 
   async resetPassword(dto: ResetPassword): Promise<{ success: boolean; expired?: boolean; message?: string }> {
+    const { valid, expired, message } = await this.validateResetPasswordRequest(dto.email, dto.token);
+    if (!valid) {
+      return { success: false, expired, message };
+    }
+
     const user = await this.usersRepository.findOne({ where: { email: dto.email } });
-
-    if (!user) {
-      return { success: false, message: 'User not found' };
-    }
-
-    if (user.resetTokenExpiration && new Date() > user.resetTokenExpiration) {
-      return { success: false, expired: true, message: 'Your activation code has expired. Please request a new password reset.' };
-    }
-
-    if (dto.token && user.resetToken !== dto.token) {
-      return { success: false, message: 'Invalid token' };
-    }
-
     user.password = await bcrypt.hash(dto.password, user.salt);
     user.resetToken = null;
     user.resetTokenExpiration = null;
