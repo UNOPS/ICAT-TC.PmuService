@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  BadRequestException,
+  Catch,
+  HttpException,
+  HttpStatus,
+  PayloadTooLargeException,
+} from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { STATUS_CODES } from 'http';
 import { describeError, logStructured, REPORTED_ERROR_EVENT_TYPE, stackOf } from './structured-log';
@@ -17,7 +24,8 @@ import { describeError, logStructured, REPORTED_ERROR_EVENT_TYPE, stackOf } from
  */
 @Catch()
 export class AllExceptionsFilter extends BaseExceptionFilter {
-  catch(exception: unknown, host: ArgumentsHost): void {
+  catch(error: unknown, host: ArgumentsHost): void {
+    const exception = fromMulterError(error);
     const status = statusOf(exception);
     if (host.getType() !== 'http' || status < HttpStatus.INTERNAL_SERVER_ERROR) {
       return super.catch(exception, host);
@@ -36,6 +44,15 @@ export class AllExceptionsFilter extends BaseExceptionFilter {
     const adapter = this.applicationRef ?? this.httpAdapterHost?.httpAdapter;
     adapter.reply(response, { statusCode: status, message: STATUS_CODES[status] ?? 'Internal Server Error' }, status);
   }
+}
+
+// Nest 10 matches multer errors by message text, which multer 2.5 changed.
+function fromMulterError(error: unknown): unknown {
+  const { name, code, message } = (error ?? {}) as { name?: string; code?: string; message?: string };
+  if (name !== 'MulterError') {
+    return error;
+  }
+  return code === 'LIMIT_FILE_SIZE' ? new PayloadTooLargeException(message) : new BadRequestException(message);
 }
 
 function statusOf(exception: unknown): number {

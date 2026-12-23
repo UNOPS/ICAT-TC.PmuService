@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Crud, CrudController } from '@nestjsx/crud';
-import { Repository } from 'typeorm-next';
+import { Repository } from 'typeorm';
 import { InstitutionTypeService } from './institution-type.service';
 import { InstitutionType } from './institution.type.entity';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
