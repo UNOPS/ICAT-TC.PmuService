@@ -85,7 +85,6 @@ export class UsersService extends TypeOrmCrudService<User> {
     newUser.mrvInstitution = createUserDto.mrvInstitution;
     newUser.salt = await bcrypt.genSalt();
 
-    // Nobody knows this password: the user sets their own through the link below.
     newUser.password = await this.hashPassword(uuidv4(), newUser.salt);
     newUser.resetToken = uuidv4();
     newUser.resetTokenExpiration = new Date(Date.now() + 72 * 60 * 60 * 1000);
@@ -272,7 +271,7 @@ export class UsersService extends TypeOrmCrudService<User> {
       return { valid: false, message: 'User not found' };
     }
 
-    // An empty token never matches: resetToken is empty unless a reset is pending.
+    // resetToken is empty unless a reset is pending.
     if (!token || user.resetToken !== token) {
       return { valid: false, message: 'Invalid token' };
     }

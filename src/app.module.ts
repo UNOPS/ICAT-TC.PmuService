@@ -160,7 +160,6 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
-    // Applies the entities' @Exclude() (user credentials) to every response.
     { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
     AppService,
   ],
