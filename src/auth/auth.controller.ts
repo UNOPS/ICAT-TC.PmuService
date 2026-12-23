@@ -30,6 +30,8 @@ export class AuthController {
 
   audit2: any;
 
+  // Never return `response` here: ClassSerializerInterceptor would try to serialize it.
+
   @Public()
   @Post('auth/login')
   async login(@Body() authCredentialDto: AuthCredentialDto): Promise<any> {
@@ -62,15 +64,16 @@ export class AuthController {
 
     if (!result.valid) {
       const statusCode = result.expired ? 410 : 400;
-      return response.status(statusCode).send({
+      response.status(statusCode).send({
         status: 0,
         valid: false,
         expired: result.expired || false,
         message: result.message || 'Invalid token',
       });
+      return;
     }
 
-    return response.status(200).send({
+    response.status(200).send({
       status: 1,
       valid: true,
       message: 'Token is valid',
@@ -87,14 +90,15 @@ export class AuthController {
 
     if (!result.success) {
       const statusCode = result.expired ? 410 : 400;
-      return response.status(statusCode).send({
+      response.status(statusCode).send({
         success: false,
         expired: result.expired || false,
         message: result.message || 'Password reset failed',
       });
+      return;
     }
 
-    return response.status(200).send({
+    response.status(200).send({
       success: true,
       message: 'Password reset successful',
     });
@@ -109,10 +113,11 @@ export class AuthController {
     let user = await this.usersService.findUserByEmail(forgotparam.email);
 
     if (!user) {
-      return response.status(400).send({
+      response.status(400).send({
         status: 0,
         message: 'Invalid Email/User ID',
       });
+      return;
     }
 
     const pwdResetToken = uuidv4();
@@ -137,7 +142,7 @@ export class AuthController {
       emailTemplate,
     );
 
-    return response.status(200).send({
+    response.status(200).send({
       status: 1,
       message: 'Password reset link has been sent to your email.',
     });

@@ -1,5 +1,7 @@
+import { BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { extname, join } from "path";
+import { DocumentOwner } from './document-owner.entity';
 var fs = require('fs');
 
 export class FileUpload {
@@ -30,6 +32,10 @@ export const editFileName = (req, file, callback) => {
 export const statticFileLocation = "static-files";
 
 export const fileLocation = (req, file, callback) => {
+    if (!Object.keys(DocumentOwner).includes(req.params.owner) || !/^\d+$/.test(req.params.oid)) {
+        return callback(new BadRequestException('Invalid document owner'), null);
+    }
+
     let dir = join(statticFileLocation, req.params.owner, req.params.oid);
 
 
