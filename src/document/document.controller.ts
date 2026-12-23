@@ -4,9 +4,9 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentService } from './document.service';
 import { Crud, CrudController, CrudRequest } from '@nestjsx/crud';
 import { Documents } from './entity/document.entity';
-import { Controller, Post, UploadedFile, UseInterceptors, Body, Param, Req, Get, StreamableFile, Res } from '@nestjs/common';
+import { Controller, Post, UploadedFile, UseInterceptors, Body, Param, Req, Get, StreamableFile, Res, NotFoundException } from '@nestjs/common';
 import { join } from 'path';
-import { createReadStream } from 'fs';
+import { createReadStream, existsSync } from 'fs';
 var multer = require('multer')
 
 
@@ -67,15 +67,17 @@ export class DocumentController implements CrudController<Documents> {
     @Get('downloadDocument/:state/:did')
     async downloadDocuments(@Res({ passthrough: true }) res,  @Param("did") did: number,@Param("state") state: string ) :Promise<StreamableFile>  {
       let doc:Documents =await this.service.getDocument(did);
-
-
+      const filePath = doc && `./static-files/${doc.relativePath}`;
+      if (!filePath || !existsSync(filePath)) {
+        throw new NotFoundException('Document not found');
+      }
 
       res.set({
         'Content-Type': `${doc.mimeType}`,
         'Content-Disposition': `${state}; filename=${doc.fileName}`
       })
 
-        const file = createReadStream(`./static-files/${doc.relativePath}`);
+        const file = createReadStream(filePath);
         
           return new StreamableFile(file);
     }
