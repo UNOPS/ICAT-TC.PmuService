@@ -6,9 +6,12 @@ import {
   InternalServerErrorException,
   Module,
   NotFoundException,
+  Post,
   ServiceUnavailableException,
+  UseInterceptors,
 } from '@nestjs/common';
 import { APP_FILTER, NestFactory } from '@nestjs/core';
+import { FileInterceptor } from '@nestjs/platform-express';
 import * as request from 'supertest';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
@@ -72,6 +75,10 @@ class ThrowingController {
   unavailable() {
     throw new ServiceUnavailableException('internal error');
   }
+
+  @Post('upload')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 } }))
+  upload() {}
 }
 
 @Module({
@@ -120,6 +127,15 @@ describe('AllExceptionsFilter', () => {
 
     const notFound = await request(app.getHttpServer()).get('/not-found').expect(404);
     expect(notFound.body.message).toBe('User not found');
+    expect(loggedEntries()).toEqual([]);
+  });
+
+  it.each([
+    ['wrong', 'x', 400],
+    ['file', 'x'.repeat(20), 413],
+    ['file', 'x', 201],
+  ])('answers an upload in field %p of %p with %p', async (field, content, status) => {
+    await request(app.getHttpServer()).post('/upload').attach(field, Buffer.from(content), 'a.txt').expect(status);
     expect(loggedEntries()).toEqual([]);
   });
 
