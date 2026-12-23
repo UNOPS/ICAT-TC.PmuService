@@ -36,7 +36,6 @@ import { ProjectModule } from './project/project.module';
 import { MethodologyModule } from './methodology/methodology.module';
 import { MethodologyController } from './methodology/methodology.controller';
 import { ProjectApprovalStatusModule } from './master-data/project-approval-status/project-approval-status.module';
-import { MailerModule } from '@nestjs-modules/mailer';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { InstitutionModule } from './institution/institution.module';
@@ -109,23 +108,6 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
       renderPath: 'icatcountryportal',
       exclude: ['/api*'],
       serveStaticOptions: { index: false },
-    }),
-   
-    
-    MailerModule.forRoot({
-      transport:{
-        host: process.env.EMAIL_HOST,
-        name: 'unops.org',
-        pool: true,
-        port: 587,
-        secure: false,
-        tls: {
-          rejectUnauthorized: false,
-        },
-      },
-      defaults: {
-        from: process.env.EMAIL,
-      },
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),

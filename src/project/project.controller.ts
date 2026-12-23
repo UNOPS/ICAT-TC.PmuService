@@ -10,7 +10,7 @@ import {
   ParsedRequest,
 } from '@nestjsx/crud';
 import { EmailNotificationService } from 'src/notifications/email.notification.service';
-import { Repository } from 'typeorm-next';
+import { Repository } from 'typeorm';
 
 import { Project } from './entity/project.entity';
 import { ProjectService } from './project.service';

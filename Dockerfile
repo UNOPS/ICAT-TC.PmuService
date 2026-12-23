@@ -2,8 +2,7 @@
 # BUILD FOR LOCAL DEVELOPMENT
 ###################
 
-FROM public.ecr.aws/docker/library/node:20.9.0-alpine  As development
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD true
+FROM public.ecr.aws/docker/library/node:24-alpine  As development
 # Create app directory
 WORKDIR /usr/src/app
 
@@ -25,8 +24,7 @@ USER node
 # BUILD FOR PRODUCTION
 ###################
 
-FROM public.ecr.aws/docker/library/node:20.9.0-alpine  As build
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD true
+FROM public.ecr.aws/docker/library/node:24-alpine  As build
 
 WORKDIR /usr/src/app
 
@@ -52,19 +50,13 @@ USER node
 # PRODUCTION
 ###################
 
-FROM public.ecr.aws/docker/library/node:20.9.0-alpine  As production
-
-
-
-# Tell Puppeteer to skip installing Chrome. We'll be using the installed package.
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD true
-
-# Puppeteer v13.5.0 works with Chromium 100.
-RUN yarn add puppeteer@13.5.0
+FROM public.ecr.aws/docker/library/node:24-alpine  As production
 
 # Copy the bundled code from the build stage to the production image
 COPY --chown=node:node --from=build /usr/src/app/node_modules ./node_modules
 COPY --chown=node:node --from=build /usr/src/app/dist ./dist
+# Read at runtime from ./src/template by the project controller
+COPY --chown=node:node --from=build /usr/src/app/src/template ./src/template
 
 # Start the server using the production build
 CMD [ "node", "dist/main.js" ]
