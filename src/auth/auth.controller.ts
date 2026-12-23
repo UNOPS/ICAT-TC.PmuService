@@ -30,8 +30,7 @@ export class AuthController {
 
   audit2: any;
 
-  // The @Res() handlers must not return `response`: the global
-  // ClassSerializerInterceptor would try to serialize it and break the request.
+  // Never return `response` here: ClassSerializerInterceptor would try to serialize it.
 
   @Public()
   @Post('auth/login')

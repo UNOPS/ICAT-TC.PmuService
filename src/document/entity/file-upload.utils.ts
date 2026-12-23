@@ -32,7 +32,6 @@ export const editFileName = (req, file, callback) => {
 export const statticFileLocation = "static-files";
 
 export const fileLocation = (req, file, callback) => {
-    // Both become folder names, so accept only known owners and numeric ids.
     if (!Object.keys(DocumentOwner).includes(req.params.owner) || !/^\d+$/.test(req.params.oid)) {
         return callback(new BadRequestException('Invalid document owner'), null);
     }
