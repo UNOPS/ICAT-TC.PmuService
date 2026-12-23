@@ -83,22 +83,6 @@ export class AuthController {
     @Body() resetPwd: ResetPassword,
     @Res() response: any,
   ): Promise<any> {
-    if (resetPwd.token) {
-      const validation = await this.usersService.validateResetPasswordRequest(
-        resetPwd.email,
-        resetPwd.token,
-      );
-
-      if (!validation.valid) {
-        const statusCode = validation.expired ? 410 : 400;
-        return response.status(statusCode).send({
-          success: false,
-          expired: validation.expired || false,
-          message: validation.message || 'Invalid token',
-        });
-      }
-    }
-
     const result = await this.usersService.resetPassword(resetPwd);
 
     if (!result.success) {
