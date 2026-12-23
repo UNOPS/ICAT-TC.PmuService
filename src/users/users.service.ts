@@ -15,7 +15,18 @@ import { TypeOrmCrudService } from '@nestjsx/crud-typeorm';
 import { Country } from 'src/country/entity/country.entity';
 import { IPaginationOptions, paginate, Pagination } from 'nestjs-typeorm-paginate';
 import { ReqUserDto } from './dto/req.dto';
+import { parseFilter } from 'src/shared/query-filter';
 const { v4: uuidv4 } = require('uuid');
+
+const USER_FILTER_COLUMNS = {
+  firstName: 'user.firstName',
+  lastName: 'user.lastName',
+  email: 'user.email',
+  status: 'user.status',
+  'userType.id': 'userType.id',
+  'institution.id': 'institution.id',
+  'country.id': 'country.id',
+};
 
 @Injectable()
 export class UsersService extends TypeOrmCrudService<User> {
@@ -358,15 +369,6 @@ export class UsersService extends TypeOrmCrudService<User> {
     return data;
   }
 
-  async findByIns(insId: number) {
-    this.repo.createQueryBuilder('user').leftJoinAndMapOne(
-      'user.institution',
-      Institution,
-      'ins',
-      `user.institutionId= ${insId}`,
-    );
-  }
-
   async getType(type: string) {
     let filter = [];
     if (type == 'PMU admin' || type == 'PMU user') {
@@ -386,17 +388,16 @@ export class UsersService extends TypeOrmCrudService<User> {
 
   async getUserByCountry(options: IPaginationOptions, type: ReqUserDto) {
     if (type) {
-      let filter: string = '';
-      filter = type.andoprator;
-      if (type.oroprator) {
-        filter += ' and ' + type.oroprator;
-      }
+      const { where, parameters } = parseFilter(
+        [type.andoprator, type.oroprator].filter(Boolean).join(' and '),
+        USER_FILTER_COLUMNS,
+      );
       let data = this.repo
         .createQueryBuilder('user')
         .leftJoinAndMapOne('user.userType', UserType, 'userType', 'userType.id=user.userTypeId')
         .leftJoinAndMapOne('user.institution', Institution, 'institution', 'institution.id=user.institutionId')
         .leftJoinAndMapOne('user.country', Country, 'country', 'country.id=user.countryId')
-        .where(notDeleted(filter), { type });
+        .where(notDeleted(where), parameters);
       return await paginate(data, options);
     } else {
       let data = this.repo
@@ -410,12 +411,13 @@ export class UsersService extends TypeOrmCrudService<User> {
   }
 
   async getFilteredUsers(filter: string): Promise<any> {
+    const { where, parameters } = parseFilter(filter, USER_FILTER_COLUMNS);
     let data = this.repo
       .createQueryBuilder('user')
       .leftJoinAndMapOne('user.userType', UserType, 'userType', 'userType.id=user.userTypeId')
       .leftJoinAndMapOne('user.institution', Institution, 'institution', 'institution.id=user.institutionId')
       .leftJoinAndMapOne('user.country', Country, 'country', 'country.id=user.countryId')
-      .where(notDeleted(filter), { filter })
+      .where(notDeleted(where), parameters)
       .orderBy('user.id', 'DESC');
     return await data.getMany();
   }

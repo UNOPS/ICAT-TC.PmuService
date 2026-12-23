@@ -8,6 +8,7 @@ import { IPaginationOptions, paginate, Pagination } from 'nestjs-typeorm-paginat
 import { InstitutionType } from './institution.type.entity';
 import { UserType } from 'src/users/user.type.entity';
 import { Country } from 'src/country/entity/country.entity';
+import { parseFilter } from 'src/shared/query-filter';
 
 @Injectable()
 export class InstitutionService extends TypeOrmCrudService<Institution> {
@@ -36,10 +37,10 @@ export class InstitutionService extends TypeOrmCrudService<Institution> {
     
     if (countryId != 0 || filterText) {
       if (filter  && countryId!=0) {
-        filter = `${filter}  AND con.id = ${countryId}`;
+        filter = `${filter}  AND con.id = :countryId`;
       } 
       else if (countryId !=0){
-        filter =`con.id = ${countryId}`;
+        filter = 'con.id = :countryId';
       }
       let data = this.repo
         .createQueryBuilder('ins')
@@ -49,6 +50,7 @@ export class InstitutionService extends TypeOrmCrudService<Institution> {
         .leftJoinAndMapOne('user.userType', UserType, 'userType', 'userType.id =user.userTypeId')
         .where(filter, {
           filterText: `%${filterText}%`,
+          countryId,
         })
         .orderBy('ins.status', 'ASC')
       let result = await paginate(data, options);
@@ -132,8 +134,7 @@ export class InstitutionService extends TypeOrmCrudService<Institution> {
       .createQueryBuilder('ins')
       .leftJoinAndMapMany('ins.countries', Country, 'con', 'ins.id = con.institutionId')
       .leftJoinAndMapOne('ins.type', InstitutionType, 'type', 'type.id = ins.typeId')
-      .where(`ins.id = ${insId}`
-      );
+      .where('ins.id = :insId', { insId });
 
     return data.getOne();
   }
@@ -180,9 +181,10 @@ async findAll(){
  
 async getFilteredInstitution(filter: string): Promise<Institution[]> {
 
+  const { where, parameters } = parseFilter(filter, { id: 'ins.id', status: 'ins.status' });
   let data = this.repo
     .createQueryBuilder('ins')
-    .where(filter,{filter})
+    .where(where, parameters)
     .orderBy('name', 'ASC');
     return await data.getMany()
 }

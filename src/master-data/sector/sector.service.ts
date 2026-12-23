@@ -63,7 +63,7 @@ export class SectorService extends TypeOrmCrudService<Sector> {
         )
 
         .where(
-          `sec.id = ${sectorId}`
+          'sec.id = :sectorId', { sectorId }
         )
 
       
